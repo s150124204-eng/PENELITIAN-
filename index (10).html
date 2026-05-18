@@ -886,6 +886,10 @@
     }
 
     @media (max-width: 768px) {
+      body::before {
+        display: none;
+      }
+
       .wrap {
         width: calc(100% - 16px);
         padding: 6px 0 10px;
@@ -894,6 +898,17 @@
       .hero-content {
         padding: 16px 12px 10px;
         gap: 12px;
+      }
+
+      .hero,
+      .game-shell,
+      .result-shell,
+      .panel,
+      .question-card,
+      .instruction,
+      .progress-card,
+      .dir-btn {
+        box-shadow: none;
       }
 
       .title {
@@ -2053,11 +2068,13 @@
         const correct = answered.filter(q => q.correct).length;
 
         const benchmarkMsPerQuestion = (cfg.time * 1000) / cfg.questions.length;
+        const speedZeroMs = benchmarkMsPerQuestion * 2.5;
 
         const questionSpeedScores = logs.map(q => {
           if (q.skipped) return 0;
           const ms = q.totalResponseMs || 0;
-          return clamp(Math.round(100 * (1 - (ms / benchmarkMsPerQuestion))), 0, 100);
+          const score = 100 * (speedZeroMs - ms) / speedZeroMs;
+          return clamp(Math.round(score), 0, 100);
         });
 
         const speedScore = questionSpeedScores.length
@@ -2069,7 +2086,13 @@
           : 0;
 
         const accuracyScore = cfg.questions.length ? Math.round((correct / cfg.questions.length) * 100) : 0;
-        const totalScore = Math.round((accuracyScore + speedScore) / 2);
+
+        const totalScore = Math.round(
+          cfg.maxScore * (
+            (accuracyScore / 100) * 0.7 +
+            (speedScore / 100) * 0.3
+          )
+        );
 
         return {
           level: i + 1,
@@ -2087,7 +2110,7 @@
 
       const accuracyScore = Math.round(average(levelDetails.map(x => x.accuracyScore)));
       const speedScore = Math.round(average(levelDetails.map(x => x.speedScore)));
-      const finalScore = Math.round((accuracyScore + speedScore) / 2);
+      const finalScore = clamp(Math.round(levelDetails.reduce((sum, x) => sum + x.totalScore, 0)), 0, 100);
 
       return {
         totalQuestions,
